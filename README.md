@@ -47,15 +47,20 @@ heartbeat.resume(); // Resumes with the exact remaining delay
 `qznt` provides high-performant data persistence and memory management.
 
 - `Cache`: An in-memory TTL cache with Sampled Passive/Active Eviction. It automatically purges expired entries to prevent memory leaks without blocking the event loop.
+- `LruCache`: A size-bounded cache that evicts the least recently used entries first, with an optional `sizeOf` for weighing values (bytes, item counts).
 - `Storage`: A persistent cache. It automatically uses `localStorage` in browsers and falls back to local JSON files in Node.js environments. Think a mini, smart-Redis cache.
 
 ```ts
-import { Cache, Storage } from "qznt";
+import { Cache, LruCache, Storage } from "qznt";
 
 // Cache with a 1-minute global TTL
 const userCache = new Cache<UserData>(60000);
 userCache.set("user_1", data);
 userCache.delete("user_1");
+
+// LRU cache bounded to ~50MB of buffers
+const images = new LruCache<string, Buffer>({ maxSize: 50_000_000, sizeOf: b => b.byteLength });
+images.set("card_1", buffer);
 
 // Persistent storage (Browser or NodeJS based)
 const settings = new Storage("app_settings");

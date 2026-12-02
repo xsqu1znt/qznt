@@ -44,6 +44,50 @@ export function keyedQueue() {
 }
 
 /**
+ * Creates a limiter that runs at most `maxConcurrency` tasks at once and queues the rest in call order.
+ * Task errors reach their callers and free their slot like any other completion.
+ * @param maxConcurrency The maximum number of tasks running at once, a positive integer
+ * @example
+ * const limit = concurrencyLimit(4);
+ * const images = await Promise.all(urls.map(url => limit.run(() => renderImage(url))));
+ * console.log(limit.active, limit.pending); // 0 0
+ */
+export function concurrencyLimit(maxConcurrency: number) {
+    if (!Number.isInteger(maxConcurrency) || maxConcurrency < 1) {
+        throw new RangeError(`maxConcurrency must be a positive integer, got ${maxConcurrency}`);
+    }
+
+    const waiters: (() => void)[] = [];
+    let active = 0;
+
+    const release = () => {
+        const next = waiters.shift();
+        // Hand the freed slot straight to the next waiter, so `active` never dips and a new caller can't steal it.
+        if (next) next();
+        else active--;
+    };
+
+    return {
+        async run<T>(work: () => T | Promise<T>): Promise<T> {
+            if (active < maxConcurrency) active++;
+            else await new Promise<void>(resolve => waiters.push(resolve));
+
+            try {
+                return await work();
+            } finally {
+                release();
+            }
+        },
+        get active() {
+            return active;
+        },
+        get pending() {
+            return waiters.length;
+        }
+    };
+}
+
+/**
  * Retries an async function until the maximum number of attempts is reached.
  *
  * Implements exponential backoff with random jitter.

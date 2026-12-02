@@ -90,14 +90,22 @@ export function remap(value: number, inMin: number, inMax: number, outMin: numbe
 }
 
 /**
- * Returns the sum of an array of numbers. Negative values subtract from the total.
+ * Returns the sum of an array of numbers, or of the numbers a selector picks from each item.
+ * `NaN` propagates to the result instead of being treated as `0`.
  * @param array The array to sum
- * @param selector Function that selects the item's weight
- * @param ignoreNaN If true, NaN values will not throw an error
+ * @param selector Function that selects the number to add for each item
+ * @example
+ * sum([1, -2, 3]); // 2
+ * sum(cards, c => c.weight);
  */
-export function sum(array: number[], selector?: (item: unknown) => number): number {
-    const _array = selector ? array.map(selector) : array;
-    return _array.reduce((a, b) => (b < 0 ? a - -b : a + (b || 0)), 0);
+export function sum(array: readonly number[]): number;
+export function sum<T>(array: readonly T[], selector: (item: T, index: number) => number): number;
+export function sum<T>(array: readonly T[], selector?: (item: T, index: number) => number): number {
+    let total = 0;
+    for (let i = 0; i < array.length; i++) {
+        total += selector ? selector(array[i]!, i) : (array[i] as number);
+    }
+    return total;
 }
 
 /**

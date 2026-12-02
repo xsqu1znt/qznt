@@ -1,5 +1,6 @@
 export * from "./Cache.js";
 export * from "./Loop.js";
+export * from "./LruCache.js";
 export * from "./Pipe.js";
 export * from "./Storage.js";
 export * from "./array.js";
